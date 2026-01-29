@@ -1,0 +1,759 @@
+{%- liquid
+  assign current_product = product
+  assign media_count = current_product.media.size
+  assign unique_id = section.id
+-%}
+
+<div class="product-main section" style="--gap: {{ section.settings.gap }}px; --details-width: {{ section.settings.details_width }}px;">
+  
+  {%- if media_count > 0 -%}
+    <!-- MEDIA GALLERY -->
+    <div class="product-main__media">
+      
+      <div class="pmg" id="gallery-{{ unique_id }}">
+        
+        <div class="pmg__thumbnails-wrapper">
+          <div class="pmg__thumbnails" id="pmg-thumbs-{{ unique_id }}">
+            {%- for media in current_product.media -%}
+              <div class="pmg__thumb {% if forloop.first %}is-active{% endif %}" data-index="{{ forloop.index0 }}">
+                {%- if media.media_type == 'video' or media.media_type == 'external_video' -%}
+                  <div class="pmg__thumb-badge">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                  </div>
+                {%- endif -%}
+                {{ media.preview_image | image_url: width: 200 | image_tag: loading: 'lazy', class: 'pmg__thumb-img' }}
+              </div>
+            {%- endfor -%}
+          </div>
+        </div>
+
+        <div class="pmg__main-wrapper">
+          <div class="pmg__main" id="pmg-main-{{ unique_id }}">
+            {%- for media in current_product.media -%}
+              <div class="pmg__slide {% if forloop.first %}is-active{% endif %}" data-index="{{ forloop.index0 }}">
+                {%- case media.media_type -%}
+                  {%- when 'image' -%}
+                    {{ media | image_url: width: 1200 | image_tag: loading: 'lazy', class: 'pmg__main-img' }}
+                  {%- when 'video' -%}
+                    <div class="pmg__video-wrapper">
+                      {{ media | video_tag: image_size: '1200x', controls: true, class: 'pmg__video' }}
+                    </div>
+                  {%- when 'external_video' -%}
+                    <div class="pmg__video-wrapper">
+                      {%- if media.host == 'youtube' -%}
+                        <iframe src="https://www.youtube.com/embed/{{ media.external_id }}" class="pmg__external-video" allowfullscreen loading="lazy"></iframe>
+                      {%- elsif media.host == 'vimeo' -%}
+                        <iframe src="https://player.vimeo.com/video/{{ media.external_id }}" class="pmg__external-video" allowfullscreen loading="lazy"></iframe>
+                      {%- endif -%}
+                    </div>
+                  {%- when 'model' -%}
+                    {{ media | model_viewer_tag: reveal: 'interaction', toggleable: true }}
+                {%- endcase -%}
+              </div>
+            {%- endfor -%}
+          </div>
+          
+          <div class="pmg__arrows">
+            <button class="pmg__arrow" type="button" data-gallery="{{ unique_id }}" data-dir="prev">
+              <svg xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button class="pmg__arrow" type="button" data-gallery="{{ unique_id }}" data-dir="next">
+              <svg xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+      
+    </div>
+  {%- endif -%}
+
+  <!-- PRODUCT DETAILS -->
+  <div class="product-main__details">
+    
+    {%- for block in section.blocks -%}
+      <div class="product-main__block" {{ block.shopify_attributes }}>
+        {%- case block.type -%}
+          
+          {%- when 'title' -%}
+            <h1 class="product-main__title">{{ current_product.title }}</h1>
+          
+          {%- when 'price' -%}
+            <div class="product-main__price">
+              {%- if current_product.compare_at_price > current_product.price -%}
+                <span class="product-main__price-compare">{{ current_product.compare_at_price | money }}</span>
+              {%- endif -%}
+              <span class="product-main__price-current {% if current_product.compare_at_price > current_product.price %}product-main__price-current--sale{% endif %}">
+                {{ current_product.price | money }}
+              </span>
+              {%- if block.settings.show_tax_note -%}
+                <span class="product-main__tax-note">{{ block.settings.tax_note_text }}</span>
+              {%- endif -%}
+            </div>
+          
+          {%- when 'availability' -%}
+            <div class="product-main__availability">
+              {%- if current_product.available -%}
+                <span class="product-main__availability-dot product-main__availability-dot--in-stock"></span>
+                <span>{{ block.settings.in_stock_text }}</span>
+              {%- else -%}
+                <span class="product-main__availability-dot product-main__availability-dot--out-of-stock"></span>
+                <span>{{ block.settings.out_of_stock_text }}</span>
+              {%- endif -%}
+            </div>
+          
+          {%- when 'variant_picker' -%}
+            {%- unless current_product.has_only_default_variant -%}
+              <variant-selects class="product-main__variants" data-section="{{ section.id }}" data-url="{{ current_product.url }}">
+                {%- for option in current_product.options_with_values -%}
+                  <div class="product-main__option">
+                    <label class="product-main__option-label" for="Option-{{ section.id }}-{{ forloop.index0 }}">
+                      {{ option.name }}
+                    </label>
+                    <select 
+                      id="Option-{{ section.id }}-{{ forloop.index0 }}"
+                      class="product-main__option-select"
+                      name="options[{{ option.name | escape }}]"
+                    >
+                      {%- for value in option.values -%}
+                        <option value="{{ value | escape }}" {% if option.selected_value == value %}selected{% endif %}>
+                          {{ value }}
+                        </option>
+                      {%- endfor -%}
+                    </select>
+                  </div>
+                {%- endfor -%}
+                
+                <script type="application/json">
+                  {{ current_product.variants | json }}
+                </script>
+              </variant-selects>
+            {%- endunless -%}
+          
+          {%- when 'buy_buttons' -%}
+            <div class="product-main__buy">
+              {%- form 'product', current_product, id: 'ProductForm', class: 'product-main__form' -%}
+                <input type="hidden" name="id" value="{{ current_product.selected_or_first_available_variant.id }}">
+                
+                {%- if block.settings.show_quantity -%}
+                  <div class="product-main__quantity">
+                    <label for="Quantity-{{ section.id }}">{{ block.settings.quantity_label }}</label>
+                    <input 
+                      type="number" 
+                      id="Quantity-{{ section.id }}" 
+                      name="quantity" 
+                      value="1" 
+                      min="1"
+                      class="product-main__quantity-input"
+                    >
+                  </div>
+                {%- endif -%}
+                
+                <button 
+                  type="submit" 
+                  name="add" 
+                  class="product-main__add-btn"
+                  {% unless current_product.available %}disabled{% endunless %}
+                >
+                  {%- if current_product.available -%}
+                    {{ block.settings.add_to_cart_text }}
+                  {%- else -%}
+                    {{ block.settings.sold_out_text }}
+                  {%- endif -%}
+                </button>
+              {%- endform -%}
+            </div>
+          
+          {%- when 'description' -%}
+            {%- if current_product.description != blank -%}
+              <div class="product-main__description">
+                {{ current_product.description }}
+              </div>
+            {%- endif -%}
+          
+          {%- when 'divider' -%}
+            <hr class="product-main__divider" style="--divider-color: {{ block.settings.color }}; --divider-width: {{ block.settings.width }}px;">
+          
+          {%- when 'custom_text' -%}
+            <div class="product-main__custom-text">
+              {{ block.settings.text }}
+            </div>
+
+        {%- endcase -%}
+      </div>
+    {%- endfor -%}
+
+  </div>
+
+</div>
+
+<style>
+  /* ========================================
+     LAYOUT
+     ======================================== */
+  .product-main {
+    display: grid;
+    grid-template-columns: 1fr var(--details-width, 400px);
+    gap: var(--gap, 40px);
+    align-items: start;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: {{ section.settings.padding_top }}px {{ section.settings.padding_horizontal }}px {{ section.settings.padding_bottom }}px;
+  }
+
+  .product-main__media {
+    position: sticky;
+    top: 20px;
+  }
+
+  .product-main__details {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ========================================
+     MEDIA GALLERY (PMG)
+     ======================================== */
+  .pmg {
+    display: flex;
+    gap: 20px;
+    width: 100%;
+  }
+
+  .pmg__thumbnails-wrapper {
+    flex-shrink: 0;
+    width: 100px;
+    display: flex;
+    align-items: center;
+  }
+  
+  .pmg__thumbnails {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  
+  .pmg__thumb {
+    width: 100px;
+    height: 100px;
+    border-radius: 3px;
+    overflow: hidden;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+    position: relative;
+    flex-shrink: 0;
+  }
+  
+  .pmg__thumb:hover { opacity: 0.9; }
+  .pmg__thumb.is-active { opacity: 1; }
+  
+  .pmg__thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 3px;
+  }
+  
+  .pmg__thumb-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 28px;
+    height: 28px;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .pmg__main-wrapper {
+    flex: 1;
+    min-width: 0;
+  }
+  
+  .pmg__main {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  
+  .pmg__slide {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+  
+  .pmg__slide.is-active { display: flex; }
+  
+  .pmg__main-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 5px;
+  }
+  
+  .pmg__video-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  
+  .pmg__video,
+  .pmg__external-video {
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 5px;
+  }
+
+  .pmg__arrows {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  
+  .pmg__arrow {
+    width: 50px;
+    height: 50px;
+    background: transparent;
+    border:none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  
+  .pmg__arrow:hover {
+   cursor: pointer;
+  }
+
+  /* ========================================
+     PRODUCT DETAILS
+     ======================================== */
+  .product-main__title {
+    font-size: 28px;
+    font-weight: 600;
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  .product-main__price {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .product-main__price-compare {
+    text-decoration: line-through;
+    color: #999;
+    font-size: 16px;
+  }
+
+  .product-main__price-current {
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .product-main__price-current--sale {
+    color: #e53935;
+  }
+
+  .product-main__tax-note {
+    font-size: 12px;
+    color: #888;
+  }
+
+  .product-main__availability {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .product-main__availability-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .product-main__availability-dot--in-stock { background: #4caf50; }
+  .product-main__availability-dot--out-of-stock { background: #f44336; }
+
+  .product-main__option {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .product-main__option-label {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .product-main__option-select {
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  .product-main__variants {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .product-main__buy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .product-main__form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .product-main__quantity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .product-main__quantity-input {
+    width: 80px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    text-align: center;
+  }
+
+  .product-main__add-btn {
+    width: 100%;
+    padding: 16px 24px;
+    background: #2962ff;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .product-main__add-btn:hover { background: #1e4bd8; }
+  .product-main__add-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+
+  .product-main__description {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #555;
+  }
+
+  .product-main__divider {
+    border: none;
+    border-top: var(--divider-width, 1px) solid var(--divider-color, #eee);
+    margin: 8px 0;
+  }
+
+  .product-main__custom-text {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ========================================
+     MOBILE
+     ======================================== */
+  @media (max-width: 900px) {
+    .product-main {
+      grid-template-columns: 1fr;
+    }
+
+    .product-main__media {
+      position: relative;
+      top: 0;
+    }
+
+    .pmg {
+      flex-direction: column-reverse;
+    }
+
+    .pmg__thumbnails-wrapper {
+      width: 100%;
+    }
+
+    .pmg__thumbnails {
+      flex-direction: row;
+      overflow-x: auto;
+    }
+
+    .pmg__thumb {
+      width: 70px;
+      height: 70px;
+    }
+  }
+</style>
+
+<script>
+(function(){
+  var galleryId = '{{ unique_id }}';
+  var totalSlides = {{ media_count }};
+  var currentIndex = 0;
+  
+  function goToSlide(index) {
+    if (index < 0) index = totalSlides - 1;
+    if (index >= totalSlides) index = 0;
+    currentIndex = index;
+    
+    var mainContainer = document.getElementById('pmg-main-' + galleryId);
+    var thumbContainer = document.getElementById('pmg-thumbs-' + galleryId);
+    if (!mainContainer || !thumbContainer) return;
+    
+    mainContainer.querySelectorAll('.pmg__slide').forEach(function(slide, i) {
+      slide.classList.toggle('is-active', i === currentIndex);
+    });
+    
+    thumbContainer.querySelectorAll('.pmg__thumb').forEach(function(thumb, i) {
+      thumb.classList.toggle('is-active', i === currentIndex);
+    });
+  }
+  
+  document.getElementById('pmg-thumbs-' + galleryId)?.addEventListener('click', function(e) {
+    var thumb = e.target.closest('.pmg__thumb');
+    if (thumb) goToSlide(parseInt(thumb.dataset.index, 10));
+  });
+  
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.pmg__arrow');
+    if (btn && btn.dataset.gallery === galleryId) {
+      e.preventDefault();
+      goToSlide(currentIndex + (btn.dataset.dir === 'prev' ? -1 : 1));
+    }
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Product Main",
+  "tag": "section",
+  "class": "product-main-section",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "settings": [
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "Abstand zwischen Media & Details",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "default": 40,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "details_width",
+      "label": "Breite Produktdetails",
+      "min": 300,
+      "max": 600,
+      "step": 20,
+      "default": 400,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Oben",
+      "min": 0,
+      "max": 100,
+      "default": 40,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Unten",
+      "min": 0,
+      "max": 100,
+      "default": 40,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_horizontal",
+      "label": "Horizontal",
+      "min": 0,
+      "max": 80,
+      "default": 20,
+      "unit": "px"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "title",
+      "name": "Titel",
+      "limit": 1
+    },
+    {
+      "type": "price",
+      "name": "Preis",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_tax_note",
+          "label": "MwSt-Hinweis anzeigen",
+          "default": true
+        },
+        {
+          "type": "text",
+          "id": "tax_note_text",
+          "label": "MwSt-Text",
+          "default": "inkl. MwSt."
+        }
+      ]
+    },
+    {
+      "type": "availability",
+      "name": "Verfügbarkeit",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "in_stock_text",
+          "label": "Auf Lager Text",
+          "default": "Auf Lager, in 2-3 Tagen bei dir"
+        },
+        {
+          "type": "text",
+          "id": "out_of_stock_text",
+          "label": "Ausverkauft Text",
+          "default": "Ausverkauft"
+        }
+      ]
+    },
+    {
+      "type": "variant_picker",
+      "name": "Variantenauswahl",
+      "limit": 1
+    },
+    {
+      "type": "buy_buttons",
+      "name": "Kaufen-Button",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "checkbox",
+          "id": "show_quantity",
+          "label": "Mengenfeld anzeigen",
+          "default": false
+        },
+        {
+          "type": "text",
+          "id": "quantity_label",
+          "label": "Menge Label",
+          "default": "Menge"
+        },
+        {
+          "type": "text",
+          "id": "add_to_cart_text",
+          "label": "Button Text",
+          "default": "In den Einkaufswagen"
+        },
+        {
+          "type": "text",
+          "id": "sold_out_text",
+          "label": "Ausverkauft Text",
+          "default": "Ausverkauft"
+        }
+      ]
+    },
+    {
+      "type": "description",
+      "name": "Beschreibung",
+      "limit": 1
+    },
+    {
+      "type": "divider",
+      "name": "Trennlinie",
+      "settings": [
+        {
+          "type": "color",
+          "id": "color",
+          "label": "Farbe",
+          "default": "#eeeeee"
+        },
+        {
+          "type": "range",
+          "id": "width",
+          "label": "Dicke",
+          "min": 1,
+          "max": 5,
+          "default": 1,
+          "unit": "px"
+        }
+      ]
+    },
+    {
+      "type": "custom_text",
+      "name": "Custom Text",
+      "settings": [
+        {
+          "type": "richtext",
+          "id": "text",
+          "label": "Text"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product Main",
+      "blocks": [
+        { "type": "title" },
+        { "type": "price" },
+        { "type": "availability" },
+        { "type": "divider" },
+        { "type": "variant_picker" },
+        { "type": "buy_buttons" }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,175 @@
+{% comment %}
+  Section: Feature-Icons für Produktvorteile
+  Jeder Block zeigt: Icon + Titel + Beschreibung
+  Alles editierbar im PageBuilder: Bild, Text, Farben, Größe, Abstand
+{% endcomment %}
+
+<style>
+  .feature-icons-row {
+    max-width: 1180px;
+    margin: 0 auto;
+    justify-content: space-around;
+    display: flex;
+    flex-wrap: wrap;
+    gap: {{ section.settings.gap }}px;
+  }
+  
+  .feature-icon-item {
+    text-align: left;
+    min-width: 220px;
+    max-width: 340px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  
+  .feature-icon-item img {
+    width: {{ section.settings.icon_size }}px;
+    height: auto;
+    flex-shrink: 0;
+  }
+  
+  .feature-icon-title {
+    font-weight: 500;
+    font-size: 18px;
+    margin-top: 0;
+  }
+  
+  .feature-icon-description {
+    color: #383838;
+    font-size: 18px;
+    margin-top: 2px;
+  }
+  
+  /* ========== MOBILE ========== */
+  @media screen and (max-width: 749px) {
+    .feature-icons-row {
+      margin-top: 30px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    
+    .feature-icon-item {
+      justify-content: center;
+      min-width: unset;
+      max-width: 100%;
+      width: 100%;
+      gap: 24px;
+
+    }
+    
+    .feature-icon-item img {
+      width: 40px !important;
+      height: 40px !important;
+    }
+    
+    .feature-icon-title {
+      font-size: 16px;
+    }
+    
+    .feature-icon-description {
+      font-size: 16px;
+    }
+  }
+</style>
+
+<div class="feature-icons-row">
+  {% for block in section.blocks %}
+    <div class="feature-icon-item" {{ block.shopify_attributes }}>
+      {% if block.settings.icon %}
+        <img
+          src="{{ block.settings.icon | image_url: width: 128 }}"
+          alt="{{ block.settings.title | escape }}"
+          loading="lazy"
+        />
+      {% endif %}
+      <div class="feature-text-container">
+        <div class="feature-icon-title" style="color:{{ block.settings.text_color }};">
+          {{ block.settings.title }}
+        </div>
+        <div class="feature-icon-description">
+          {{ block.settings.description }}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+{% schema %}
+{
+  "name": "Feature Icons",
+  "tag": "section",
+  "settings": [
+    {
+      "type": "range",
+      "id": "icon_size",
+      "label": "Icon-Größe Desktop (px)",
+      "min": 32,
+      "max": 128,
+      "step": 4,
+      "unit": "px",
+      "default": 64
+    },
+    {
+      "type": "range",
+      "id": "gap",
+      "label": "Abstand zwischen den Boxen (px)",
+      "min": 16,
+      "max": 64,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    }
+  ],
+  "blocks": [
+    {
+      "type": "feature",
+      "name": "Feature-Box",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "icon",
+          "label": "Icon (SVG/PNG)"
+        },
+        {
+          "type": "color",
+          "id": "icon_color",
+          "label": "Icon-Farbe (optional, wirkt nur bei SVGs)",
+          "default": "#333"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Titel",
+          "default": "100% Qualität"
+        },
+        {
+          "type": "text",
+          "id": "description",
+          "label": "Beschreibung",
+          "default": "Dank weichem Silikon"
+        },
+        {
+          "type": "color",
+          "id": "text_color",
+          "label": "Textfarbe",
+          "default": "#333"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [
+    {
+      "name": "Feature Icons",
+      "category": "Custom",
+      "blocks": [
+        { "type": "feature" },
+        { "type": "feature" },
+        { "type": "feature" }
+      ]
+    }
+  ]
+}
+{% endschema %}
